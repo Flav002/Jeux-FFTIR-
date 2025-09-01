@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roulette Casino - Zero Points</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: radial-gradient(circle, #222, #111);
+        color: white;
+        margin: 0;
+        padding: 0;
+    }
+    h1 { font-size: 2em; margin: 20px; }
+    #roulette-container {
+        position: relative;
+        width: 300px;
+        height: 300px;
+        margin: 20px auto;
+        border: 8px solid gold;
+        border-radius: 50%;
+        overflow: hidden;
+        background: #222;
+    }
+    #roulette {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        transform: rotate(0deg);
+        transition: transform 3s cubic-bezier(0.25, 1, 0.5, 1);
+        position: relative;
+    }
+    .number {
+        position: absolute;
+        width: 50%;
+        height: 50%;
+        top: 50%;
+        left: 50%;
+        transform-origin: 0% 0%;
+        text-align: left;
+        padding-left: 5px;
+        font-weight: bold;
+        font-size: 18px;
+    }
+    #choix-container { margin: 15px 0; }
+    #boutons-choix button {
+        margin: 3px;
+        padding: 10px 15px;
+        font-size: 16px;
+        cursor: pointer;
+        border-radius: 5px;
+        border: none;
+        color: white;
+        background-color: crimson;
+    }
+    #spinBtn, #replayBtn {
+        padding: 15px 30px;
+        font-size: 18px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        margin-top: 20px;
+        color: white;
+    }
+    #spinBtn { background-color: crimson; }
+    #replayBtn { background-color: green; display: none; }
+    #score { font-size: 1.5em; margin: 10px; }
+    #historique { max-height: 200px; overflow-y: auto; margin-top: 20px; text-align: left; }
+    .coup { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<h1>🎰 Roulette Casino - Zero Points 🎰</h1>
+<div id="score">Score : 10</div>
+
+<div id="roulette-container">
+    <div id="roulette"></div>
+</div>
+
+<div id="choix-container">
+  <p>Choisis un numéro :</p>
+  <div id="boutons-choix"></div>
+</div>
+
+<div id="message" style="margin-top:15px;">Résultat du tour</div>
+<div id="historique"></div>
+
+<!-- Son clic roulette -->
+<audio id="clicSound" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+
+<script>
+let score = 10;
+const scoreEl = document.getElementById('score');
+const roulette = document.getElementById('roulette');
+const messageEl = document.getElementById('message');
+const historiqueEl = document.getElementById('historique');
+const clicSound = document.getElementById('clicSound');
+const boutonsContainer = document.getElementById('boutons-choix');
+let spinBtn; // pas utilisé ici car on lance via bouton choisi
+const replayBtn = document.createElement('button');
+
+// Couleurs alternées style roulette
+const colors = ["green", "red", "black","red","black","red","black","red","black","red","black"];
+
+// Crée 11 cases numérotées 0→10
+for(let i=0; i<=10; i++){
+    const div = document.createElement('div');
+    div.className = 'number';
+    div.style.transform = `rotate(${i*32.72}deg)`;
+    div.textContent = i;
+    div.style.color = colors[i];
+    roulette.appendChild(div);
+}
+
+// Fonction calcul points
+function calculPoints(num){
+    return (num === 10) ? -1 : 10 - num;
+}
+
+// Crée boutons pour choisir numéro
+for(let i=0; i<=10; i++){
+    const btn = document.createElement('button');
+    btn.textContent = i;
+    btn.addEventListener('click', () => lancerRoulette(i));
+    boutonsContainer.appendChild(btn);
+}
+
+// Bouton Rejouer
+replayBtn.textContent = "Rejouer";
+replayBtn.style.display = "none";
+replayBtn.style.marginTop = "20px";
+replayBtn.style.padding = "15px 30px";
+replayBtn.style.fontSize = "18px";
+replayBtn.style.color = "white";
+replayBtn.style.backgroundColor = "green";
+replayBtn.style.border = "none";
+replayBtn.style.borderRadius = "10px";
+replayBtn.style.cursor = "pointer";
+document.body.appendChild(replayBtn);
+
+// Lancer roulette
+function lancerRoulette(choix){
+    // Désactiver boutons
+    Array.from(boutonsContainer.children).forEach(b => b.disabled = true);
+
+    const deg = choix * 32.72 + 720 + Math.random()*30;
+    roulette.style.transition = 'transform 3s cubic-bezier(0.25, 1, 0.5, 1)';
+    roulette.style.transform = `rotate(${deg}deg)`;
+
+    let clicks = 0;
+    const interval = setInterval(()=>{
+        clicSound.currentTime = 0;
+        clicSound.play();
+        clicks++;
+        if(clicks > 20) clearInterval(interval);
+    }, 100);
+
+    setTimeout(()=>{
+        const points = calculPoints(choix);
+        score += points;
+        if(score < 0) score = 0;
+
+        messageEl.textContent = `🎯 La roulette tombe sur ${choix} → ${points >= 0 ? '+'+points : points} points`;
+
+        const coup = document.createElement('div');
+        coup.className = 'coup';
+        coup.textContent = `Choix: ${choix} → ${points >= 0 ? '+'+points : points} (Score = ${score})`;
+        historiqueEl.prepend(coup);
+
+        scoreEl.textContent = `Score : ${score}`;
+
+        if(score === 0){
+            messageEl.textContent = '🎉 Bravo ! Tu as gagné 🎉';
+            replayBtn.style.display = "inline-block";
+        } else {
+            Array.from(boutonsContainer.children).forEach(b => b.disabled = false);
+        }
+    }, 3100);
+}
+
+// Rejouer
+replayBtn.addEventListener('click', ()=>{
+    score = 10;
+    scoreEl.textContent = `Score : ${score}`;
+    messageEl.textContent = 'Résultat du tour';
+    historiqueEl.innerHTML = '';
+    roulette.style.transform = `rotate(0deg)`;
+    replayBtn.style.display = "none";
+    Array.from(boutonsContainer.children).forEach(b => b.disabled = false);
+});
+</script>
+
+</body>
+</html>
